@@ -100,6 +100,14 @@ docker exec -i estudos-ia-postgres psql -U postgres estudos_ia < backup-2026-11-
 
 `npm run db:down` remove o container, mas mantém o volume. Os dados só se perdem se o volume for apagado (`docker volume rm`) ou com `docker compose down -v`.
 
+## Skill /degrau
+
+Skill do Claude Code para fechar o estudo de uma fonte de um módulo (vídeo do YouTube, artigo, paper ou texto). Você resume primeiro, de memória; a skill confronta o resumo com a fonte, faz perguntas sobre os pontos fracos e gera notas atômicas no formato do Degrau, com pergunta de recordação.
+
+- **Como chamar:** `/degrau <módulo> <fonte> [seu resumo]` no Claude Code, por exemplo `/degrau m1 https://www.youtube.com/watch?v=…`. Funciona dentro deste repositório (`.claude/skills/degrau/`) e em qualquer pasta, porque `~/.claude/skills/degrau` é um link simbólico para a mesma pasta versionada.
+- **Transcrição:** `.claude/skills/degrau/scripts/transcript.sh <url>` baixa só a legenda (nunca o vídeo) e imprime o título e o texto limpo, uma linha por trecho, como `[mm:ss] texto`. Ele prefere legendas manuais em português, depois em inglês; entre as automáticas, usa a do idioma falado no vídeo. Precisa do [`yt-dlp`](https://github.com/yt-dlp/yt-dlp) no `PATH` (o binário oficial em `~/.local/bin/yt-dlp` se atualiza com `yt-dlp -U`) e de `python3`.
+- **Onde ficam as notas:** em `~/degrau-notas/<módulo>/`, fora do repositório, porque o repositório é público e as notas são pessoais. O `.gitignore` também bloqueia `degrau-notas/`, `transcripts/`, `*.vtt` e `*.srt`.
+
 ## Deploy (Vercel)
 
 O app roda na Vercel (projeto `degrau`, <https://degrau-ia.vercel.app>) a partir de `apps/web`, com um Postgres remoto. Cada push em `main` gera um deploy automático. Não há `vercel.json`: as configurações abaixo ficam no painel do projeto.

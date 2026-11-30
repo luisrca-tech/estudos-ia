@@ -1,0 +1,69 @@
+---
+name: degrau
+description: Ajuda o Luis a fechar o estudo de uma fonte (vídeo do YouTube, artigo, paper ou texto) de um módulo do Degrau. Ele resume primeiro, de memória. A skill confronta o resumo com a fonte (o que está certo, errado, faltando ou sem sustentação), faz perguntas sobre os pontos fracos e gera notas atômicas no formato do Degrau, com pergunta de recordação. Use quando o Luis chamar /degrau, ou disser que terminou de ver ou ler algo de um módulo e quer fazer as notas.
+---
+
+# /degrau: do material estudado às notas de revisão
+
+Uso: `/degrau <módulo> <fonte> [resumo do Luis]`
+- `<módulo>`: `m1`…`m14`, `casos`, ou o nome ("modelos", "recuperação"). Se não vier, pergunte.
+- `<fonte>`: URL do YouTube, URL de artigo ou paper, caminho de PDF, ou texto colado.
+- `[resumo]`: opcional. O Luis pode colar o resumo dele junto com o comando.
+
+## Regra de ouro
+**Nunca mostre um resumo da fonte antes de receber o resumo do Luis.** O aprendizado vem do esforço de lembrar (prática de recuperação). Se ele pedir "me resume o vídeo" antes de resumir, lembre a regra uma vez. Se ele insistir, obedeça.
+
+Escreva em pt-BR. Mantenha os termos técnicos em inglês quando forem o nome usado na área (token, embedding, context window), com uma explicação curta na primeira vez.
+
+## Passo 1: carregar o módulo e a fonte (sem mostrar nada)
+1. Módulo: leia `content/modules/<arquivo>.json` deste repositório (m01-fundamentos.json, …, casos-mundo-real.json). Fora do repositório, ele fica três níveis acima da pasta real desta skill: `$(dirname "$(readlink -f <pasta da skill>/SKILL.md)")/../../../content/modules/`. Use `title`, `lead`, `new`, `decisionQuestions` e `exercise` para saber o que o módulo espera que ele aprenda.
+2. Fonte:
+   - **YouTube:** rode `scripts/transcript.sh <url>`. Ele devolve o título e a transcrição com marcação de tempo `[mm:ss]`. Se o vídeo não tiver legenda, diga isso e peça outra fonte ou o texto.
+   - **Artigo ou paper (URL):** busque o texto da página. **PDF:** leia o arquivo.
+   - **Texto colado:** use como está.
+3. Monte para você um mapa da fonte: tese central, de 5 a 10 conceitos-chave com o trecho ou minuto de cada um, e o que é detalhe ou exemplo. **Não mostre o mapa.**
+
+## Passo 2: o resumo do Luis
+Se o resumo não veio no comando, peça:
+> Explique com suas palavras o que você aprendeu, como se fosse ensinar alguém. Pode ser bagunçado e incompleto. Não consulte a fonte.
+
+Espere a resposta.
+
+## Passo 3: confronto com a fonte
+Responda nesta ordem e cite sempre o minuto `[mm:ss]` ou o trecho da fonte:
+
+**✅ Certo**: o que ele entendeu bem. Para cada item, um "para aprofundar" de uma linha: a consequência prática, o porquê ou a ligação com outro módulo.
+**❌ Entendido errado**: o que ele disse, o que a fonte diz e a correção em uma ou duas frases. Seja direto e sem rodeios.
+**⚠️ Faltou e é relevante**: separe **central** (cai na prova da vida real; ligue às `decisionQuestions` do módulo quando der) de **detalhe** (pode ignorar).
+**❓ Sem sustentação na fonte**: o que ele afirmou e a fonte não diz. Pode estar certo, mas veio de outro lugar. Marque como "verificar".
+
+Não elogie de graça. Se o resumo estiver bom, diga em uma linha e passe para o que falta.
+
+## Passo 4: perguntas de volta
+Faça de **2 a 3 perguntas** sobre os pontos mais fracos (os erros e os centrais que faltaram), uma de cada vez ou numeradas. Prefira perguntas de "por quê" e de "quando usar e quando não usar", e não de definição decorada. Comente cada resposta em 1 ou 2 linhas. Se ele acertar, siga em frente.
+
+## Passo 5: gerar as notas
+Gere **notas atômicas, uma por conceito** (normalmente de 3 a 6 por fonte). Formato de cada nota:
+
+```
+### <Tópico> · <Conceito>
+- módulo: m1
+- tipo: summary | question | decision | evidence
+- fonte: <url> [mm:ss]
+- nota da evidência: A–E   (só no tipo evidence)
+- pergunta de recordação: <pergunta que só se responde sabendo o conceito>
+
+<corpo em markdown, com 3 a 8 linhas>
+```
+
+Regras:
+- **Título:** `Tópico · Conceito`. O tópico é o assunto da fonte (ex.: `Modelos · Tokenização`). Use o mesmo tópico em todas as notas da mesma fonte, para ele achar depois.
+- **summary:** o corpo fica **na voz do Luis**. Parta das frases dele, com as correções do passo 3 e as respostas do passo 4. Não reescreva no seu estilo. Esse é o resumo próprio que o método do Degrau exige.
+- **question:** o que ficou em aberto e vale investigar.
+- **decision:** quando ele mudaria a forma de fazer algo por causa disso ("antes eu faria X, agora faria Y porque…").
+- **evidence:** uma nota por fonte, com a nota A–E: A = paper revisado ou documentação oficial com dados; B = relato técnico de quem construiu; C = tutorial ou curso sério; D = opinião com argumentos; E = opinião sem base.
+- **Pergunta de recordação:** de aplicação ou de contraste ("por que X falha quando…", "qual a diferença entre X e Y na prática"), nunca "o que é X?". Ela precisa funcionar sozinha, sem o título por perto.
+
+## Passo 6: salvar
+Salve em `~/degrau-notas/<módulo>/<AAAA-MM-DD>-<tópico-em-slug>.md`, **fora do repositório**: o repo é público e as notas são pessoais. Nunca grave as notas dentro do repo.
+No fim, diga em 2 linhas o caminho do arquivo e o próximo passo: "crie as notas no Degrau (módulo X); o resumo conta como resumo próprio da sessão se for criado em até 24 h".

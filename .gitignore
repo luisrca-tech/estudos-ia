@@ -56,3 +56,9 @@ coverage
 .cache
 tmp
 temp
+
+# /degrau study skill: personal notes and transcript dumps never enter the repo
+degrau-notas/
+transcripts/
+*.vtt
+*.srt
