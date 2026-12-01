@@ -17,8 +17,9 @@ import { toast } from "sonner";
 import { Markdown } from "@/components/markdown";
 import { StudiedSources } from "@/components/studied-sources";
 import { formatDate, formatDayMonth, formatDuration, formatLastSession } from "@/lib/format";
-import { DB_HINT, DEFAULT_SESSION_MINUTES, LADDER_DESCRIPTIONS, LADDER_LABELS, noteTypeLabel } from "@/lib/labels";
+import { DB_HINT, DEFAULT_SESSION_MINUTES, LADDER_DESCRIPTIONS, LADDER_LABELS, noteTypeLabel, type NoteType } from "@/lib/labels";
 import { changedPassages, describeChanges, type ModuleDiff } from "@/lib/module-diff";
+import { groupNotesBySource, NOTE_TYPE_ORDER, NOTE_TYPE_TAG, noteGroupHeading } from "@/lib/note-groups";
 import { routes } from "@/lib/routes";
 import { uiActions } from "@/lib/ui-store";
 import { useRefreshAll } from "@/lib/use-refresh";
@@ -271,6 +272,24 @@ function MyStep({ module, sessionRunning }: { module: Module; sessionRunning: bo
 function MyNotes({ module }: { module: Module }) {
   const trpc = useTRPC();
   const notes = useQuery(trpc.notes.listByModule.queryOptions({ moduleId: module.id }));
+  const sources = useQuery(trpc.sources.listByModule.queryOptions({ moduleId: module.id }));
+  const [selected, setSelected] = useState<ReadonlySet<NoteType>>(new Set());
+  const grouped = notes.data ? groupNotesBySource(notes.data, sources.data ?? [], selected) : null;
+
+  const toggle = (type: NoteType) =>
+    setSelected((current) => {
+      const next = new Set(current);
+      if (next.has(type)) next.delete(type);
+      else next.add(type);
+      return next;
+    });
+
+  const chip = (on: boolean) =>
+    cn(
+      "inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-full border px-2.5 text-[13px]",
+      on ? "border-line-strong bg-surface font-medium text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
+    );
+
   return (
     <section aria-labelledby="notas" className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-3">
@@ -290,28 +309,56 @@ function MyNotes({ module }: { module: Module }) {
         <ErrorState title="O banco local não respondeu." onRetry={() => notes.refetch()}>
           {DB_HINT}
         </ErrorState>
-      ) : notes.data.length === 0 ? (
+      ) : notes.data.length === 0 || !grouped ? (
         <div className="flex flex-col gap-1 border-t border-line pt-3 text-sm">
           <strong className="font-medium">Nenhuma nota neste módulo.</strong>
           <span className="text-muted-foreground">Depois de uma sessão, escreva o resumo de memória.</span>
         </div>
       ) : (
-        <ul className="flex flex-col">
-          {notes.data.map((note) => (
-            <li key={note.id}>
-              <Link
-                href={routes.note(note.id)}
-                className="flex flex-col gap-0.5 border-t border-line py-2.5 text-foreground no-underline hover:text-accent"
-              >
-                <span className="text-xs text-muted-foreground">
-                  {noteTypeLabel(note.type)} · {formatDayMonth(note.createdAt)}
-                  {note.source === "html_import" ? " · importada" : ""}
-                </span>
-                <span className="font-serif text-base font-semibold">{note.title}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <>
+          <div role="group" aria-label="Filtrar notas por tipo" className="flex flex-wrap gap-1 rounded-[6px] bg-surface-sunken p-[3px]">
+            <button type="button" aria-pressed={selected.size === 0} onClick={() => setSelected(new Set())} className={chip(selected.size === 0)}>
+              Todos
+            </button>
+            {NOTE_TYPE_ORDER.map((type) => (
+              <button key={type} type="button" aria-pressed={selected.has(type)} onClick={() => toggle(type)} className={chip(selected.has(type))}>
+                {noteTypeLabel(type)}
+                <span className="font-mono text-xs">{grouped.counts[type]}</span>
+              </button>
+            ))}
+          </div>
+          {grouped.groups.length === 0 ? (
+            <p className="border-t border-line pt-3 text-sm text-muted-foreground">Nenhuma nota destes tipos.</p>
+          ) : (
+            grouped.groups.map((group) => (
+              <details key={group.key ?? "none"} open className="group border-t border-line">
+                <summary className="flex cursor-pointer list-none items-center gap-1.5 py-2.5 text-sm font-medium [&::-webkit-details-marker]:hidden">
+                  <ChevronRightIcon aria-hidden className="size-3.5 flex-none text-muted-foreground transition-transform group-open:rotate-90" />
+                  <span className="min-w-0 truncate">{noteGroupHeading(group)}</span>
+                </summary>
+                <ul className="flex flex-col pb-1">
+                  {group.notes.map((note) => (
+                    <li key={note.id}>
+                      <Link
+                        href={routes.note(note.id)}
+                        className="flex items-baseline gap-2 border-t border-line/60 py-2 pl-5 text-foreground no-underline hover:text-accent"
+                      >
+                        <span className={cn("inline-flex h-5 flex-none items-center rounded-full px-[7px] text-[11px] font-medium", NOTE_TYPE_TAG[note.type])}>
+                          {noteTypeLabel(note.type)}
+                        </span>
+                        <span className="min-w-0 flex-1 font-serif text-[15px] font-semibold">{note.title}</span>
+                        <span className="flex-none text-xs text-muted-foreground">
+                          {formatDayMonth(note.createdAt)}
+                          {note.source === "html_import" ? " · importada" : ""}
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            ))
+          )}
+        </>
       )}
     </section>
   );

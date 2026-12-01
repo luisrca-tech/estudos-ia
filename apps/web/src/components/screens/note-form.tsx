@@ -16,6 +16,7 @@ import { Markdown } from "@/components/markdown";
 import { draftKey, parseDraft, serializeDraft, type NoteDraft } from "@/lib/draft";
 import { formatDayMonth, formatLastSession, formatTime, moduleNumber } from "@/lib/format";
 import { BODY_PLACEHOLDERS, GRADES, NOTE_TYPES, noteTypeLabel, type NoteType } from "@/lib/labels";
+import { selectedSourceOption, sourceOptions } from "@/lib/note-groups";
 import { templateBody, templateProgress } from "@/lib/note-template";
 import { routes } from "@/lib/routes";
 import { useRefreshAll } from "@/lib/use-refresh";
@@ -147,6 +148,8 @@ export function NoteForm({ module, note, initialType = "summary", sessionId }: N
   const [restored, setRestored] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [confirm, setConfirm] = useState<"discard" | "delete" | null>(null);
+  // Kept out of the localStorage draft: it points at a database row, not at written text.
+  const [studiedSourceId, setStudiedSourceId] = useState<string | null>(note?.studiedSourceId ?? null);
   const formRef = useRef<HTMLFormElement>(null);
 
   const session = useQuery({
@@ -154,6 +157,15 @@ export function NoteForm({ module, note, initialType = "summary", sessionId }: N
     enabled: Boolean(sessionId),
   });
   const linkedSession = session.data?.find((entry) => entry.id === sessionId);
+  const sources = useQuery(trpc.sources.listByModule.queryOptions({ moduleId: module.id }));
+  const options = sources.data ? sourceOptions(sources.data) : [];
+
+  const chooseSource = (id: string) => {
+    setStudiedSourceId(id || null);
+    const url = options.find((option) => option.id === id)?.sourceUrl;
+    // Fill the URL only when the note has none; a typed URL is never replaced.
+    if (url) setForm((current) => (current.sourceUrl.trim() ? current : { ...current, sourceUrl: url }));
+  };
   const sourceClosed = form.type === "summary" && Boolean(sessionId) && !note;
 
   // Restore a draft left from an earlier visit.
@@ -251,6 +263,7 @@ export function NoteForm({ module, note, initialType = "summary", sessionId }: N
       recallPrompt: form.recallPrompt.trim() || null,
       evidenceGrade: (form.evidenceGrade || null) as "A" | "B" | "C" | "D" | "E" | null,
       sourceUrl: form.sourceUrl.trim() || null,
+      studiedSourceId,
     };
     if (note) update.mutate({ id: note.id, ...fields });
     else create.mutate({ moduleId: module.id, sessionId, ...fields });
@@ -286,7 +299,7 @@ export function NoteForm({ module, note, initialType = "summary", sessionId }: N
         ? `Resumo da sessão de ${formatLastSession(linkedSession.startedAt, new Date())}`
         : "Resumo da sessão"
       : `${form.type === "summary" ? "Novo" : "Nova"} ${noteTypeLabel(form.type).toLowerCase()} no ${moduleNumber(module.kicker)}`;
-  const dirty = !sameDraft(form, initial.current);
+  const dirty = !sameDraft(form, initial.current) || studiedSourceId !== (note?.studiedSourceId ?? null);
 
   return (
     <form
@@ -450,6 +463,29 @@ export function NoteForm({ module, note, initialType = "summary", sessionId }: N
           />
           <span className="text-[13px] text-muted-foreground">
             {grade.value ? `${grade.value}: ${grade.meaning}.` : "Sem grau."}
+          </span>
+        </div>
+        <div className="flex min-w-0 flex-[1_1_100%] flex-col gap-1.5">
+          <label htmlFor="note-studied-source" className="text-sm font-medium">
+            Fonte <span className="font-normal text-muted-foreground">(opcional)</span>
+          </label>
+          <select
+            id="note-studied-source"
+            value={sources.data ? selectedSourceOption(studiedSourceId, sources.data) : ""}
+            disabled={!sources.data}
+            onChange={(event) => chooseSource(event.target.value)}
+            aria-describedby="note-studied-source-hint"
+            className={cn(controlClassName, "h-11 max-w-reading px-3")}
+          >
+            <option value="">Sem fonte</option>
+            {options.map((option) => (
+              <option key={option.id} value={option.id}>
+                {option.title}
+              </option>
+            ))}
+          </select>
+          <span id="note-studied-source-hint" className="text-[13px] text-muted-foreground">
+            {sources.isError ? "Não deu para carregar as fontes deste módulo." : "Agrupa a nota sob a fonte estudada, na página do módulo."}
           </span>
         </div>
         <div className={cn("flex min-w-0 flex-col gap-1.5", form.type === "evidence" ? "flex-[1_1_100%] order-first" : "flex-[1_1_100%]")}>
