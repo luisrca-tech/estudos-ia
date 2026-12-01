@@ -1,5 +1,5 @@
 import { gradeSchema } from "@estudos-ia/db/content/schema";
-import { note, reviewSchedule, studyModule, studySession } from "@estudos-ia/db/schema/index";
+import { note, reviewSchedule, studiedSource, studyModule, studySession } from "@estudos-ia/db/schema/index";
 import { TRPCError } from "@trpc/server";
 import { and, desc, eq, ilike, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -8,7 +8,7 @@ import { publicProcedure, router } from "../index";
 import { initialSchedule } from "../rules/review";
 import { findSessionToLink } from "../rules/summary-alerts";
 import { listSessions, loadSummaryNotes } from "../services/sessions";
-import { moduleRef } from "../services/shared";
+import { moduleRef, type Db } from "../services/shared";
 
 const noteTypeSchema = z.enum(["summary", "question", "decision", "evidence"]);
 
@@ -42,10 +42,44 @@ const noteColumns = {
   recallPrompt: note.recallPrompt,
   evidenceGrade: note.evidenceGrade,
   sourceUrl: note.sourceUrl,
+  studiedSourceId: note.studiedSourceId,
   source: note.source,
   createdAt: note.createdAt,
   updatedAt: note.updatedAt,
 };
+
+export const createNoteInput = z.object({
+  moduleId: z.uuid(),
+  ...editableFields,
+  sessionId: z.uuid().nullish(),
+  studiedSourceId: z
+    .uuid()
+    .nullish()
+    .transform((value) => value ?? null),
+});
+
+/** PATCH: an omitted key stays unchanged; studiedSourceId null unlinks the source. */
+export const updateNoteInput = z
+  .object({ id: z.uuid(), ...editableFields, studiedSourceId: z.uuid().nullable() })
+  .partial()
+  .required({ id: true });
+
+/** A note can only link to a studied source of its own module. */
+export function assertSourceInModule(source: { moduleId: string } | undefined, moduleId: string): void {
+  if (!source) throw new TRPCError({ code: "NOT_FOUND", message: "Fonte não encontrada." });
+  if (source.moduleId !== moduleId) {
+    throw new TRPCError({ code: "BAD_REQUEST", message: "A fonte não pertence a este módulo." });
+  }
+}
+
+async function checkStudiedSource(db: Db, studiedSourceId: string | null | undefined, moduleId: string) {
+  if (!studiedSourceId) return;
+  const [source] = await db
+    .select({ moduleId: studiedSource.moduleId })
+    .from(studiedSource)
+    .where(eq(studiedSource.id, studiedSourceId));
+  assertSourceInModule(source, moduleId);
+}
 
 export const notesRouter = router({
   /** Notes by title, newest first; used by the command palette. */
@@ -82,7 +116,7 @@ export const notesRouter = router({
   }),
 
   create: publicProcedure
-    .input(z.object({ moduleId: z.uuid(), ...editableFields, sessionId: z.uuid().nullish() }))
+    .input(createNoteInput)
     .mutation(async ({ ctx, input }) => {
       const now = new Date();
       const [module] = await ctx.db
@@ -90,6 +124,7 @@ export const notesRouter = router({
         .from(studyModule)
         .where(eq(studyModule.id, input.moduleId));
       if (!module) throw new TRPCError({ code: "NOT_FOUND", message: "Módulo não encontrado." });
+      await checkStudiedSource(ctx.db, input.studiedSourceId, module.id);
 
       let sessionId = input.sessionId ?? null;
       if (sessionId) {
@@ -117,6 +152,7 @@ export const notesRouter = router({
             recallPrompt: input.recallPrompt,
             evidenceGrade: input.evidenceGrade,
             sourceUrl: input.sourceUrl,
+            studiedSourceId: input.studiedSourceId,
             source: "app",
             createdAt: now,
             updatedAt: now,
@@ -128,9 +164,14 @@ export const notesRouter = router({
     }),
 
   update: publicProcedure
-    .input(z.object({ id: z.uuid(), ...editableFields }).partial().required({ id: true }))
+    .input(updateNoteInput)
     .mutation(async ({ ctx, input }) => {
       const { id, ...fields } = input;
+      if (fields.studiedSourceId) {
+        const [current] = await ctx.db.select({ moduleId: note.moduleId }).from(note).where(eq(note.id, id));
+        if (!current) throw new TRPCError({ code: "NOT_FOUND", message: "Nota não encontrada." });
+        await checkStudiedSource(ctx.db, fields.studiedSourceId, current.moduleId);
+      }
       // Editing never touches the review schedule.
       const [updated] = await ctx.db
         .update(note)
