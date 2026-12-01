@@ -5,6 +5,7 @@ import { notesRouter } from "./notes";
 import { reviewsRouter } from "./reviews";
 import { routinesRouter } from "./routines";
 import { sessionsRouter } from "./sessions";
+import { sourcesRouter } from "./sources";
 import { todayRouter } from "./today";
 
 // Extension points, intentionally not registered in V0:
@@ -15,6 +16,7 @@ export const appRouter = router({
   modules: modulesRouter,
   notes: notesRouter,
   sessions: sessionsRouter,
+  sources: sourcesRouter,
   reviews: reviewsRouter,
   routines: routinesRouter,
   today: todayRouter,

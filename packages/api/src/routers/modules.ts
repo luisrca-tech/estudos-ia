@@ -11,6 +11,7 @@ import { z } from "zod";
 
 import { publicProcedure, router } from "../index";
 import type { Db } from "../services/shared";
+import { loadModuleScores, scoreField } from "../services/sources";
 
 async function requireModule(db: Db, moduleId: string) {
   const [module] = await db
@@ -57,6 +58,8 @@ export const modulesRouter = router({
         .from(studySession)
         .groupBy(studySession.moduleId);
 
+      const scores = await loadModuleScores(ctx.db);
+
       const countByModule = new Map(noteCounts.map((row) => [row.moduleId, row.count]));
       const lastByModule = new Map(lastSessions.map((row) => [row.moduleId, row.lastAt]));
 
@@ -66,6 +69,7 @@ export const modulesRouter = router({
         noteCount: countByModule.get(module.id) ?? 0,
         lastSessionAt: lastByModule.get(module.id) ?? null,
         contentChanged: contentChanged(lastSeenContentHash, contentHash),
+        score: scoreField(scores.get(module.id)),
       }));
     }),
 
@@ -83,6 +87,8 @@ export const modulesRouter = router({
       .where(eq(moduleContentVersion.moduleId, module.id))
       .orderBy(desc(moduleContentVersion.createdAt))
       .limit(1);
+
+    const scores = await loadModuleScores(ctx.db, [module.id]);
 
     const changed = contentChanged(progress?.lastSeenContentHash, module.contentHash);
     // The version the user last saw, so the page can mark what changed since then.
@@ -116,6 +122,7 @@ export const modulesRouter = router({
       contentChanged: changed,
       seenContent: seenVersion?.content ?? null,
       contentUpdatedAt: latestVersion?.createdAt ?? module.updatedAt,
+      score: scoreField(scores.get(module.id)),
     };
   }),
 
