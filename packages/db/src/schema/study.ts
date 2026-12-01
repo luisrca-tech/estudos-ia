@@ -125,3 +125,26 @@ export const routineCheck = pgTable(
   },
   (t) => [unique("routine_check_item_period_unique").on(t.routineItemId, t.periodKey)],
 );
+
+/** A source studied for a module, with the 0-10 score of the from-memory summary. Keeps re-study history. */
+export const studiedSource = pgTable(
+  "studied_source",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    moduleId: uuid("module_id")
+      .notNull()
+      .references(() => studyModule.id, { onDelete: "restrict" }),
+    sessionId: uuid("session_id").references(() => studySession.id, { onDelete: "set null" }),
+    title: text("title").notNull(),
+    sourceUrl: text("source_url"),
+    studiedOn: date("studied_on", { mode: "string" }).notNull(),
+    score: smallint("score").notNull(),
+    rationale: text("rationale"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index("studied_source_module_studied_on_idx").on(t.moduleId, t.studiedOn),
+    check("studied_source_score_check", sql`${t.score} between 0 and 10`),
+  ],
+);

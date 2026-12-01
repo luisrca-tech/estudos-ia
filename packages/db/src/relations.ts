@@ -12,6 +12,7 @@ export const relations = {
       versions: r.many.moduleContentVersion(),
       notes: r.many.note(),
       sessions: r.many.studySession(),
+      studiedSources: r.many.studiedSource(),
     },
     moduleContentVersion: {
       module: r.one.studyModule({
@@ -45,6 +46,15 @@ export const relations = {
         optional: false,
       }),
       notes: r.many.note(),
+      studiedSources: r.many.studiedSource(),
+    },
+    studiedSource: {
+      module: r.one.studyModule({
+        from: r.studiedSource.moduleId,
+        to: r.studyModule.id,
+        optional: false,
+      }),
+      session: r.one.studySession({ from: r.studiedSource.sessionId, to: r.studySession.id }),
     },
     importBatch: {
       notes: r.many.note(),

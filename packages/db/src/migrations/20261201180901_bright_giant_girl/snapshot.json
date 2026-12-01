@@ -1,0 +1,362 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "090f6f7f-1baf-4d1d-b776-d8fee36ca465",
+  "prevIds": [
+    "1445612d-f13b-451e-aa9e-ca444bc8f2c7"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "studied_source"
+      ],
+      "writes": [
+        "s|tbl|public.studied_source",
+        "n|tbl|public.studied_source",
+        "e|tbl|public.studied_source",
+        "n|rel|public.studied_source",
+        "n|type|public.studied_source",
+        "n|rel|public.studied_source_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "studied_source",
+        "studied_source_module_studied_on_idx"
+      ],
+      "writes": [
+        "s|idx|public.studied_source_module_studied_on_idx",
+        "n|idx|public.studied_source_module_studied_on_idx",
+        "e|idx|public.studied_source_module_studied_on_idx",
+        "n|rel|public.studied_source_module_studied_on_idx"
+      ],
+      "reads": [
+        "n|tbl|public.studied_source",
+        "n|sch|public",
+        "n|col|public.studied_source.module_id",
+        "n|col|public.studied_source.studied_on"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "studied_source"
+      ],
+      "writes": [
+        "s|fk|public.studied_source.studied_source_module_id_module_id_fkey",
+        "n|fk|public.studied_source.studied_source_module_id_module_id_fkey",
+        "e|fk|public.studied_source.studied_source_module_id_module_id_fkey",
+        "n|con|public.studied_source.studied_source_module_id_module_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.studied_source",
+        "n|sch|public",
+        "n|tbl|public.module",
+        "n|sch|public",
+        "n|col|public.studied_source.module_id",
+        "n|col|public.module.id",
+        "e|uniqueness|public.module.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "studied_source"
+      ],
+      "writes": [
+        "s|fk|public.studied_source.studied_source_session_id_study_session_id_fkey",
+        "n|fk|public.studied_source.studied_source_session_id_study_session_id_fkey",
+        "e|fk|public.studied_source.studied_source_session_id_study_session_id_fkey",
+        "n|con|public.studied_source.studied_source_session_id_study_session_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.studied_source",
+        "n|sch|public",
+        "n|tbl|public.study_session",
+        "n|sch|public",
+        "n|col|public.studied_source.session_id",
+        "n|col|public.study_session.id",
+        "e|uniqueness|public.study_session.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "studied_source",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "studied_source",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "studied_source",
+        "name": "module_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "studied_source",
+        "name": "session_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "studied_source",
+        "name": "title",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "studied_source",
+        "name": "source_url",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "studied_source",
+        "name": "studied_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "studied_source",
+        "name": "score",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "studied_source",
+        "name": "rationale",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "studied_source",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "studied_source",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "studied_source",
+        "name": "studied_source_module_studied_on_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "module_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "studied_on",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "studied_source",
+        "name": "studied_source_module_id_module_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "module_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "module",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "studied_source",
+        "name": "studied_source_session_id_study_session_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "session_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "study_session",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "studied_source",
+        "name": "studied_source_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "studied_source",
+        "name": "studied_source_score_check",
+        "value": "\"score\" between 0 and 10",
+        "entityType": "checks"
+      }
+    }
+  ]
+}
