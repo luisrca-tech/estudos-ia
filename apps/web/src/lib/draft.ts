@@ -11,6 +11,8 @@ export type NoteDraft = {
   recallPrompt: string;
   evidenceGrade: string;
   sourceUrl: string;
+  /** Chosen studied source row; drafts saved before this field existed read as null. */
+  studiedSourceId: string | null;
 };
 
 export function draftKey(context: { noteId?: string; moduleId: string; sessionId?: string }): string {
@@ -33,7 +35,8 @@ export function parseDraft(raw: string | null): { draft: NoteDraft; savedAt: Dat
     if (!NOTE_TYPES.includes(draft.type as NoteDraft["type"])) return null;
     const fields = ["title", "body", "recallPrompt", "evidenceGrade", "sourceUrl"] as const;
     if (!fields.every((field) => typeof draft[field] === "string")) return null;
-    return { draft: draft as unknown as NoteDraft, savedAt };
+    const studiedSourceId = typeof draft.studiedSourceId === "string" ? draft.studiedSourceId : null;
+    return { draft: { ...(draft as unknown as NoteDraft), studiedSourceId }, savedAt };
   } catch {
     return null;
   }

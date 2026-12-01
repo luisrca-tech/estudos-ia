@@ -274,7 +274,8 @@ function MyNotes({ module }: { module: Module }) {
   const notes = useQuery(trpc.notes.listByModule.queryOptions({ moduleId: module.id }));
   const sources = useQuery(trpc.sources.listByModule.queryOptions({ moduleId: module.id }));
   const [selected, setSelected] = useState<ReadonlySet<NoteType>>(new Set());
-  const grouped = notes.data ? groupNotesBySource(notes.data, sources.data ?? [], selected) : null;
+  // Group only with the module's sources loaded; otherwise every note would land in "Sem fonte".
+  const grouped = notes.data && sources.data ? groupNotesBySource(notes.data, sources.data, selected) : null;
 
   const toggle = (type: NoteType) =>
     setSelected((current) => {
@@ -286,8 +287,9 @@ function MyNotes({ module }: { module: Module }) {
 
   const chip = (on: boolean) =>
     cn(
-      "inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-full border px-2.5 text-[13px]",
-      on ? "border-line-strong bg-surface font-medium text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
+      // ring instead of border: the selected outline takes no width, so the row fits the side column.
+      "inline-flex min-h-7 flex-none cursor-pointer items-center gap-0.5 rounded-full px-[5px] text-xs whitespace-nowrap",
+      on ? "bg-surface font-medium text-foreground ring-1 ring-line-strong ring-inset" : "text-muted-foreground hover:text-foreground",
     );
 
   return (
@@ -303,27 +305,31 @@ function MyNotes({ module }: { module: Module }) {
           </Kbd>
         </Link>
       </div>
-      {notes.isPending ? (
+      {notes.isPending || sources.isPending ? (
         <SkeletonLines lines={3} />
       ) : notes.isError ? (
         <ErrorState title="O banco local não respondeu." onRetry={() => notes.refetch()}>
           {DB_HINT}
         </ErrorState>
-      ) : notes.data.length === 0 || !grouped ? (
+      ) : notes.data.length === 0 ? (
         <div className="flex flex-col gap-1 border-t border-line pt-3 text-sm">
           <strong className="font-medium">Nenhuma nota neste módulo.</strong>
           <span className="text-muted-foreground">Depois de uma sessão, escreva o resumo de memória.</span>
         </div>
+      ) : sources.isError || !grouped ? (
+        <ErrorState title="Não deu para carregar as fontes deste módulo." onRetry={() => sources.refetch()}>
+          {DB_HINT}
+        </ErrorState>
       ) : (
         <>
-          <div role="group" aria-label="Filtrar notas por tipo" className="flex flex-wrap gap-1 rounded-[6px] bg-surface-sunken p-[3px]">
+          <div role="group" aria-label="Filtrar notas por tipo" className="flex flex-nowrap gap-px overflow-x-auto rounded-[6px] bg-surface-sunken p-0.5">
             <button type="button" aria-pressed={selected.size === 0} onClick={() => setSelected(new Set())} className={chip(selected.size === 0)}>
               Todos
             </button>
             {NOTE_TYPE_ORDER.map((type) => (
               <button key={type} type="button" aria-pressed={selected.has(type)} onClick={() => toggle(type)} className={chip(selected.has(type))}>
                 {noteTypeLabel(type)}
-                <span className="font-mono text-xs">{grouped.counts[type]}</span>
+                <span className="font-mono text-[11px]">{grouped.counts[type]}</span>
               </button>
             ))}
           </div>

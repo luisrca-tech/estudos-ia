@@ -55,7 +55,7 @@ function isValidUrl(value: string): boolean {
 }
 
 function emptyDraft(type: NoteType): NoteDraft {
-  return { type, title: "", body: templateBody(type) ?? "", recallPrompt: "", evidenceGrade: "", sourceUrl: "" };
+  return { type, title: "", body: templateBody(type) ?? "", recallPrompt: "", evidenceGrade: "", sourceUrl: "", studiedSourceId: null };
 }
 
 function draftFromNote(note: ExistingNote): NoteDraft {
@@ -66,6 +66,7 @@ function draftFromNote(note: ExistingNote): NoteDraft {
     recallPrompt: note.recallPrompt ?? "",
     evidenceGrade: note.evidenceGrade ?? "",
     sourceUrl: note.sourceUrl ?? "",
+    studiedSourceId: note.studiedSourceId ?? null,
   };
 }
 
@@ -148,8 +149,6 @@ export function NoteForm({ module, note, initialType = "summary", sessionId }: N
   const [restored, setRestored] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [confirm, setConfirm] = useState<"discard" | "delete" | null>(null);
-  // Kept out of the localStorage draft: it points at a database row, not at written text.
-  const [studiedSourceId, setStudiedSourceId] = useState<string | null>(note?.studiedSourceId ?? null);
   const formRef = useRef<HTMLFormElement>(null);
 
   const session = useQuery({
@@ -160,11 +159,19 @@ export function NoteForm({ module, note, initialType = "summary", sessionId }: N
   const sources = useQuery(trpc.sources.listByModule.queryOptions({ moduleId: module.id }));
   const options = sources.data ? sourceOptions(sources.data) : [];
 
+  // A restored draft may point at a source that is gone or belongs elsewhere: once the module's
+  // sources are loaded, an unknown id counts as "Sem fonte". Before that, keep it as is.
+  const studiedSourceId =
+    form.studiedSourceId && sources.data && !sources.data.some((source) => source.id === form.studiedSourceId) ? null : form.studiedSourceId;
+
   const chooseSource = (id: string) => {
-    setStudiedSourceId(id || null);
     const url = options.find((option) => option.id === id)?.sourceUrl;
     // Fill the URL only when the note has none; a typed URL is never replaced.
-    if (url) setForm((current) => (current.sourceUrl.trim() ? current : { ...current, sourceUrl: url }));
+    setForm((current) => ({
+      ...current,
+      studiedSourceId: id || null,
+      sourceUrl: url && !current.sourceUrl.trim() ? url : current.sourceUrl,
+    }));
   };
   const sourceClosed = form.type === "summary" && Boolean(sessionId) && !note;
 
@@ -299,7 +306,7 @@ export function NoteForm({ module, note, initialType = "summary", sessionId }: N
         ? `Resumo da sessão de ${formatLastSession(linkedSession.startedAt, new Date())}`
         : "Resumo da sessão"
       : `${form.type === "summary" ? "Novo" : "Nova"} ${noteTypeLabel(form.type).toLowerCase()} no ${moduleNumber(module.kicker)}`;
-  const dirty = !sameDraft(form, initial.current) || studiedSourceId !== (note?.studiedSourceId ?? null);
+  const dirty = !sameDraft(form, initial.current);
 
   return (
     <form
