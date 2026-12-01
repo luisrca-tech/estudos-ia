@@ -1,6 +1,6 @@
 ---
 name: degrau
-description: Ajuda o Luis a fechar o estudo de uma fonte (vídeo do YouTube, artigo, paper ou texto) de um módulo do Degrau. Ele resume primeiro, de memória. A skill confronta o resumo com a fonte (o que está certo, errado, faltando ou sem sustentação), faz perguntas sobre os pontos fracos e gera notas atômicas no formato do Degrau, com pergunta de recordação. Use quando o Luis chamar /degrau, ou disser que terminou de ver ou ler algo de um módulo e quer fazer as notas.
+description: Ajuda o Luis a fechar o estudo de uma fonte (vídeo do YouTube, artigo, paper ou texto) de um módulo do Degrau. Ele resume primeiro, de memória. A skill dá uma nota de 0 a 10 ao entendimento, confronta o resumo com a fonte (o que está certo, errado, faltando ou sem sustentação), compara o que a fonte dizia na época com o estado atual quando ela é antiga, faz perguntas sobre os pontos fracos e gera notas atômicas no formato do Degrau, com pergunta de recordação. Use quando o Luis chamar /degrau, ou disser que terminou de ver ou ler algo de um módulo e quer fazer as notas.
 ---
 
 # /degrau: do material estudado às notas de revisão
@@ -30,12 +30,40 @@ Se o resumo não veio no comando, peça:
 Espere a resposta.
 
 ## Passo 3: confronto com a fonte
-Responda nesta ordem e cite sempre o minuto `[mm:ss]` ou o trecho da fonte:
+Responda nesta ordem e cite sempre o minuto `[mm:ss]` ou o trecho da fonte.
+
+Comece pela nota do entendimento:
+
+```
+## Nota: N/10
+<uma linha: o que subiu a nota e o que puxou para baixo>
+```
+
+Use sempre esta régua, para a nota ser comparável entre fontes:
+- **0–2:** não lembrou a tese central;
+- **3–4:** lembrou a tese, mas errou a maior parte dos conceitos-chave;
+- **5–6:** cobriu a maior parte, com erros em conceitos centrais;
+- **7–8:** só erros de detalhe ou lacunas não centrais;
+- **9–10:** conceitos centrais corretos e ligados ao módulo, sem erro relevante.
+
+A nota vale **só para o resumo de memória** do passo 2. Ela não sobe por causa das respostas do passo 4.
+
+Depois, nesta ordem:
 
 **✅ Certo**: o que ele entendeu bem. Para cada item, um "para aprofundar" de uma linha: a consequência prática, o porquê ou a ligação com outro módulo.
 **❌ Entendido errado**: o que ele disse, o que a fonte diz e a correção em uma ou duas frases. Seja direto e sem rodeios.
 **⚠️ Faltou e é relevante**: separe **central** (cai na prova da vida real; ligue às `decisionQuestions` do módulo quando der) de **detalhe** (pode ignorar).
 **❓ Sem sustentação na fonte**: o que ele afirmou e a fonte não diz. Pode estar certo, mas veio de outro lugar. Marque como "verificar".
+
+**Na época × hoje**: só quando a fonte tem mais de ~1 ano **ou** o assunto mudou depois dela. Caso contrário, escreva uma linha: "Na época × hoje: não se aplica (fonte recente e assunto estável)." Quando se aplica, abra com este aviso e depois a tabela:
+
+> A coluna "Hoje" vem do conhecimento do assistente, não da fonte. Verifique antes de virar nota. (Conhecimento até <data de corte, quando conhecida>.)
+
+| Fonte (<ano>) `[mm:ss]` ou trecho | Hoje |
+|---|---|
+| <o que a fonte afirmava> | <o que mudou ou continua igual> |
+
+Como o resto do passo 3, a tabela só aparece depois do resumo do Luis (regra de ouro).
 
 Não elogie de graça. Se o resumo estiver bom, diga em uma linha e passe para o que falta.
 
@@ -66,4 +94,20 @@ Regras:
 
 ## Passo 6: salvar
 Salve em `~/degrau-notas/<módulo>/<AAAA-MM-DD>-<tópico-em-slug>.md`, **fora do repositório**: o repo é público e as notas são pessoais. Nunca grave as notas dentro do repo.
-No fim, diga em 2 linhas o caminho do arquivo e o próximo passo: "crie as notas no Degrau (módulo X); o resumo conta como resumo próprio da sessão se for criado em até 24 h".
+
+O arquivo começa com este cabeçalho, antes das notas atômicas do passo 5:
+
+```
+# <módulo> · <título da fonte> (<autor>, <data da fonte>)
+- fonte: <url>
+- data do estudo: AAAA-MM-DD
+- nota do entendimento (resumo de memória): **N/10**. <justificativa>
+
+## Na época × hoje
+| Fonte (<ano>) | Hoje |
+|---|---|
+---
+```
+
+Se a comparação não se aplica, troque a tabela pela linha "não se aplica" do passo 3.
+No fim, diga em 2 linhas o caminho do arquivo e o próximo passo: "crie as notas no Degrau (módulo X); o resumo conta como resumo próprio da sessão se for criado em até 24 h". Lembre também de registrar a fonte e a nota N/10 em "Fontes estudadas", na tela do módulo no Degrau.
