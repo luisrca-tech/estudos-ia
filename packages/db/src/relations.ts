@@ -36,6 +36,7 @@ export const relations = {
       }),
       session: r.one.studySession({ from: r.note.sessionId, to: r.studySession.id }),
       importBatch: r.one.importBatch({ from: r.note.importBatchId, to: r.importBatch.id }),
+      studiedSource: r.one.studiedSource({ from: r.note.studiedSourceId, to: r.studiedSource.id }),
       schedule: r.one.reviewSchedule({ from: r.note.id, to: r.reviewSchedule.noteId }),
       reviewLogs: r.many.reviewLog(),
     },
@@ -55,6 +56,7 @@ export const relations = {
         optional: false,
       }),
       session: r.one.studySession({ from: r.studiedSource.sessionId, to: r.studySession.id }),
+      notes: r.many.note(),
     },
     importBatch: {
       notes: r.many.note(),

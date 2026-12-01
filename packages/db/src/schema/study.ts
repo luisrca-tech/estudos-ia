@@ -71,12 +71,15 @@ export const note = pgTable(
     importBatchId: uuid("import_batch_id").references(() => importBatch.id, {
       onDelete: "set null",
     }),
+    // The studied source this note came from; notes stay when the source is deleted.
+    studiedSourceId: uuid("studied_source_id").references(() => studiedSource.id, { onDelete: "set null" }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (t) => [
     index("note_module_created_idx").on(t.moduleId, t.createdAt),
     index("note_type_idx").on(t.type),
+    index("note_studied_source_idx").on(t.studiedSourceId),
     check(
       "note_evidence_grade_check",
       sql`${t.evidenceGrade} is null or ${t.evidenceGrade} in ('A', 'B', 'C', 'D', 'E')`,
