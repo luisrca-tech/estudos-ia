@@ -15,6 +15,7 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { Markdown } from "@/components/markdown";
+import { StudiedSources } from "@/components/studied-sources";
 import { formatDate, formatDayMonth, formatDuration, formatLastSession } from "@/lib/format";
 import { DB_HINT, DEFAULT_SESSION_MINUTES, LADDER_DESCRIPTIONS, LADDER_LABELS, noteTypeLabel } from "@/lib/labels";
 import { changedPassages, describeChanges, type ModuleDiff } from "@/lib/module-diff";
@@ -515,6 +516,7 @@ export function ModuleScreen({ slug }: { slug: string }) {
 
       <aside aria-label="Meu caderno" className="flex min-w-0 flex-[1_1_300px] flex-col gap-7">
         <MyStep module={data} sessionRunning={Boolean(active.data)} />
+        <StudiedSources moduleId={data.id} score={data.score} />
         <MyNotes module={data} />
         <MySessions module={data} />
         {/* At step 0 the staircase already offers the session. */}

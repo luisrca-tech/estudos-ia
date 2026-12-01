@@ -11,6 +11,7 @@ import { useState } from "react";
 
 import { formatLastSession, plural } from "@/lib/format";
 import { DB_HINT, LADDER_LABELS } from "@/lib/labels";
+import { formatModuleScore } from "@/lib/source-labels";
 import { routes } from "@/lib/routes";
 import { degreeCells, goalProgress, type DegreeCell } from "@/lib/study-labels";
 import { useTRPC, type RouterOutputs } from "@/utils/trpc";
@@ -29,13 +30,23 @@ function kickerTopic(kicker: string): string {
   return kicker.includes(" · ") ? kicker.split(" · ").slice(1).join(" · ") : kicker;
 }
 
-function DegreeBar({ level }: { level: number }) {
+function DegreeBar({ level, score }: { level: number; score: ModuleSummary["score"] }) {
+  const average = formatModuleScore(score);
   return (
-    <span className="flex w-[8.25rem] flex-col gap-1">
-      <span role="img" aria-label={`Degrau ${level} de 5`} className="grid grid-cols-5 gap-[3px]">
-        {degreeCells(level).map((cell, index) => (
-          <span key={index} className={cn("h-2 rounded-[1px]", CELL_COLOR[cell])} />
-        ))}
+    <span className="flex w-[14.5rem] flex-col gap-1">
+      <span className="flex items-center gap-2">
+        <span role="img" aria-label={`Degrau ${level} de 5`} className="grid w-[8.25rem] flex-none grid-cols-5 gap-[3px]">
+          {degreeCells(level).map((cell, index) => (
+            <span key={index} className={cn("h-2 rounded-[1px]", CELL_COLOR[cell])} />
+          ))}
+        </span>
+        {/* Informational only: the score never changes the step or the goal. */}
+        {average ? (
+          <span className="font-mono text-xs whitespace-nowrap text-muted-foreground">
+            <span className="sr-only">Nota média: </span>
+            {average}
+          </span>
+        ) : null}
       </span>
       <span className={cn("text-xs", level >= 3 ? "text-success" : level === 0 ? "text-muted-foreground" : "text-foreground")}>
         {level === 0 ? "Não comecei" : `${level} · ${LADDER_LABELS[level - 1]}`}
@@ -72,7 +83,7 @@ function MapRow({ module, current, now }: { module: ModuleSummary; current: bool
         </span>
       </div>
       <div className="ml-11 flex flex-wrap items-center gap-x-6 gap-y-1 sm:ml-0">
-        <DegreeBar level={module.masteryLevel} />
+        <DegreeBar level={module.masteryLevel} score={module.score} />
         <span className={cn("w-16 text-right font-mono text-sm", module.noteCount === 0 ? "text-muted-foreground" : "text-foreground")}>
           <span className="sr-only">Notas: </span>
           {module.noteCount}
@@ -92,8 +103,8 @@ function PartSection({ name, modules, currentId, now }: { name: string; modules:
     <section className="flex flex-col">
       <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2 border-b border-line-strong pb-2">
         <h2 className="flex-[1_1_200px] font-serif text-[22px] font-semibold">{name}</h2>
-        <span aria-hidden className="hidden w-[8.25rem] text-xs text-muted-foreground sm:block">
-          Degrau
+        <span aria-hidden className="hidden w-[14.5rem] text-xs text-muted-foreground sm:block">
+          Degrau · nota
         </span>
         <span aria-hidden className="hidden w-16 text-right text-xs text-muted-foreground sm:block">
           Notas
