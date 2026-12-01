@@ -7,26 +7,37 @@ import { publicProcedure, router } from "../index";
 import { today } from "../rules/time";
 import type { Db } from "../services/shared";
 
-const optionalText = (max: number) =>
-  z
-    .string()
-    .trim()
-    .max(max)
-    .nullish()
-    .transform((value) => (value ? value : null));
+const httpUrl = z.union([z.url({ protocol: /^https?$/ }), z.literal("")]);
+const rationale = z.string().trim().max(500);
+const emptyToNull = <T>(value: T | "" | null | undefined) => (value ? value : null);
 
-const editableFields = {
+const baseFields = {
   title: z.string().trim().min(1).max(300),
-  sourceUrl: z
-    .union([z.url({ protocol: /^https?$/ }), z.literal("")])
-    .nullish()
-    .transform((value) => (value ? value : null)),
+  score: z.number().int().min(0).max(10),
+};
+
+export const createSourceInput = z.object({
+  moduleId: z.uuid(),
+  ...baseFields,
+  sourceUrl: httpUrl.nullish().transform(emptyToNull),
   // Defaults to today in APP_TZ when left out.
   studiedOn: z.iso.date().optional(),
-  score: z.number().int().min(0).max(10),
-  rationale: optionalText(500),
+  rationale: rationale.nullish().transform(emptyToNull),
   sessionId: z.uuid().nullish().transform((value) => value ?? null),
-};
+});
+
+/**
+ * Update replaces the whole record: every field must be sent, so a missing key
+ * is a validation error instead of a silent reset. null or "" clears a field.
+ */
+export const updateSourceInput = z.object({
+  id: z.uuid(),
+  ...baseFields,
+  sourceUrl: httpUrl.nullable().transform(emptyToNull),
+  studiedOn: z.iso.date(),
+  rationale: rationale.nullable().transform(emptyToNull),
+  sessionId: z.uuid().nullable(),
+});
 
 const sourceColumns = {
   id: studiedSource.id,
@@ -72,7 +83,7 @@ export const sourcesRouter = router({
   ),
 
   create: publicProcedure
-    .input(z.object({ moduleId: z.uuid(), ...editableFields }))
+    .input(createSourceInput)
     .mutation(async ({ ctx, input }) => {
       await requireModule(ctx.db, input.moduleId);
       await checkSession(ctx.db, input.sessionId, input.moduleId);
@@ -84,14 +95,14 @@ export const sourcesRouter = router({
     }),
 
   update: publicProcedure
-    .input(z.object({ id: z.uuid(), ...editableFields }))
+    .input(updateSourceInput)
     .mutation(async ({ ctx, input }) => {
       const { id, ...fields } = input;
       const source = await requireSource(ctx.db, id);
       await checkSession(ctx.db, fields.sessionId, source.moduleId);
       const [updated] = await ctx.db
         .update(studiedSource)
-        .set({ ...fields, studiedOn: fields.studiedOn ?? today(new Date()), updatedAt: sql`now()` })
+        .set({ ...fields, updatedAt: sql`now()` })
         .where(eq(studiedSource.id, id))
         .returning(sourceColumns);
       return updated!;

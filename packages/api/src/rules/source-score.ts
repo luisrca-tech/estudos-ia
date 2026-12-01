@@ -29,9 +29,10 @@ function normalizeUrl(raw: string): string {
     }
     const query = url.searchParams.toString();
     const path = url.pathname.replace(/\/+$/, "");
-    return `${url.protocol}//${url.host}${path}${query ? `?${query}` : ""}${url.hash}`.toLowerCase();
+    // URL already lowercases scheme and host; path, query and hash keep their case.
+    return `${url.protocol}//${url.host}${path}${query ? `?${query}` : ""}${url.hash}`;
   } catch {
-    return trimmed.replace(/\/+$/, "").toLowerCase();
+    return trimmed.replace(/\/+$/, "");
   }
 }
 

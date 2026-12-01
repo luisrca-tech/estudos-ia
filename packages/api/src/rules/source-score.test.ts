@@ -52,6 +52,13 @@ describe("moduleScore", () => {
     expect(result).toEqual({ average: 7, sources: 1, latestAt: "2026-12-01" });
   });
 
+  it("lowercases only scheme and host, keeping the path case", () => {
+    expect(sourceKey(entry({ sourceUrl: "https://Example.com/Foo" }))).not.toBe(
+      sourceKey(entry({ sourceUrl: "https://example.com/foo" })),
+    );
+    expect(sourceKey(entry({ sourceUrl: "HTTPS://EXAMPLE.COM/Foo/" }))).toBe(sourceKey(entry({ sourceUrl: "https://example.com/Foo" })));
+  });
+
   it("ignores utm_* parameters but keeps the others", () => {
     expect(sourceKey(entry({ sourceUrl: "https://example.com/watch?v=abc&utm_source=x&utm_medium=y" }))).toBe(
       sourceKey(entry({ sourceUrl: "https://example.com/watch?v=abc" })),
